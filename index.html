@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Уклоняйся от врагов</title>
+<style>
+body{margin:0;font-family:Arial;background:#111;color:#fff;text-align:center}
+button{padding:10px;margin:5px;border:none;border-radius:8px;cursor:pointer}
+#area{position:relative;height:70vh;background:#000;overflow:hidden;margin-top:10px}
+.player{position:absolute;width:50px;height:50px;background:cyan;bottom:10px}
+.enemy{position:absolute;width:40px;height:40px;background:red}
+.neon{
+  font-size:24px;
+  color:#0ff;
+  text-shadow:
+    0 0 5px #0ff,
+    0 0 10px #0ff,
+    0 0 20px #0ff,
+    0 0 40px #0ff;
+  margin-top:20px;
+}
+</style>
+</head>
+<body>
+
+<h1>🎮 Уклоняйся</h1>
+<div>
+Выбери сложность: 
+<select id="difficulty">
+<option value="easy">Лёгкая</option>
+<option value="medium">Средняя</option>
+<option value="hard">Сложная</option>
+</select>
+</div>
+<div>Очки: <span id="score">0</span> | Рекорд: <span id="highscore">0</span> | Время: <span id="timer">0</span> с</div>
+<button id="startBtn">Начать</button>
+<button id="endBtn">Конец</button>
+<div id="area"></div>
+<audio id="hitSound" src="https://freesound.org/data/previews/341/341695_62468-lq.mp3"></audio>
+<div class="neon">Делали Цой Татьяна и Хайруллаева Феруза</div>
+
+<script>
+let player, enemies=[], gameInterval, spawnInterval, score=0, highscore=0, time=0, timerInterval;
+
+function movePlayer(x){
+    if(player) player.style.left = (x - 25) + 'px';
+}
+
+function startGame(){
+    let area = document.getElementById('area');
+    area.innerHTML = '';
+    enemies = [];
+    score = 0;
+    time = 0;
+    updateScore();
+    updateTimer();
+
+    player = document.createElement('div');
+    player.className = 'player';
+    player.style.left = '50%';
+    area.appendChild(player);
+
+    let difficulty = document.getElementById('difficulty').value;
+    let speed = difficulty === 'easy' ? 30 : difficulty === 'medium' ? 20 : 10;
+    let spawnRate = difficulty === 'easy' ? 1000 : difficulty === 'medium' ? 700 : 500;
+
+    area.onmousemove = e => movePlayer(e.clientX - area.getBoundingClientRect().left);
+    area.ontouchmove = e => movePlayer(e.touches[0].clientX - area.getBoundingClientRect().left);
+
+    spawnInterval = setInterval(() => {
+        let e = document.createElement('div');
+        e.className = 'enemy';
+        e.style.left = Math.random() * (area.clientWidth - 40) + 'px';
+        area.appendChild(e);
+        enemies.push(e);
+    }, spawnRate);
+
+    gameInterval = setInterval(() => {
+        enemies.forEach((e, i) => {
+            e.style.top = (e.offsetTop + 5) + 'px';
+            if (e.offsetTop > area.clientHeight) { 
+                e.remove(); 
+                enemies.splice(i, 1); 
+                score++; 
+                updateScore(); 
+            }
+            if(player && Math.abs(e.offsetLeft - player.offsetLeft) < 40 && e.offsetTop > area.clientHeight - 80){
+                document.getElementById('hitSound').play();
+                endGame();
+            }
+        });
+    }, speed);
+
+    timerInterval = setInterval(()=>{ time++; updateTimer(); }, 1000);
+}
+
+function endGame(){
+    clearInterval(gameInterval);
+    clearInterval(spawnInterval);
+    clearInterval(timerInterval);
+    if(score > highscore) highscore = score;
+    updateScore();
+    alert('Игра окончена! Счёт: ' + score + ' | Время: ' + time + ' с');
+}
+
+function updateScore(){
+    document.getElementById('score').innerText = score;
+    document.getElementById('highscore').innerText = highscore;
+}
+function updateTimer(){ document.getElementById('timer').innerText = time; }
+
+// Привязываем кнопки после загрузки DOM
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('startBtn').addEventListener('click', startGame);
+    document.getElementById('endBtn').addEventListener('click', endGame);
+});
+</script>
+
+</body>
+</html>
